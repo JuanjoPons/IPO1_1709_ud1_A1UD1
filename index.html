@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Misión Puerto: búsqueda del talento náutico</title>
+<meta name="claude:search" content="Juego educativo por equipos sobre el mercado laboral del mantenimiento de embarcaciones de recreo en Baleares y Menorca. Los alumnos investigan fuentes, buscan ofertas reales, comparan con el título TMV26 y presentan un perfil de técnico ideal. Incluye mapa del puerto, XP, insignias, pistas, retos sorpresa y clasificación.">
+<style>
+  :root{--bg:#0b2540;--panel:#12355a;--ink:#eaf4ff;--muted:#9fb8d1;--acc:#ffb703;--ok:#2ec4b6;--bad:#ef476f;--line:#24507d}
+  @media (prefers-color-scheme: light){:root{--bg:#eef6fb;--panel:#ffffff;--ink:#0b2540;--muted:#4a6a88;--acc:#e09b00;--ok:#16a394;--bad:#d1365a;--line:#c5d9ea}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+  header{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  h1{font-size:1.15rem;margin:0}
+  main{max-width:900px;margin:0 auto;padding:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  button{font:inherit;background:var(--acc);color:#1b1b1b;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-weight:600}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input[type=text]{font:inherit;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--ink);width:100%}
+  .opt{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin:8px 0;cursor:pointer}
+  .opt.sel{border-color:var(--acc)}
+  .opt.good{border-color:var(--ok);background:rgba(46,196,182,.15)}
+  .opt.bad{border-color:var(--bad);background:rgba(239,71,111,.15)}
+  .muted{color:var(--muted);font-size:.92rem}
+  .hud{display:flex;gap:12px;flex-wrap:wrap;font-size:.95rem}
+  .hud b{color:var(--acc)}
+  .map{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .buoy{border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center}
+  .buoy.done{border:2px solid var(--ok)}
+  .buoy.open{border:2px solid var(--acc)}
+  .badges span{display:inline-block;background:var(--line);border-radius:999px;padding:4px 10px;margin:3px;font-size:.85rem}
+  .badges span.on{background:var(--acc);color:#1b1b1b}
+  .feedback{padding:10px 12px;border-radius:10px;margin-top:10px;background:rgba(127,127,127,.12);font-size:.95rem}
+  table{width:100%;border-collapse:collapse}
+  td,th{padding:8px;border-bottom:1px solid var(--line);text-align:left}
+  .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--acc);color:#1b1b1b;padding:12px 18px;border-radius:12px;font-weight:700;display:none;z-index:9}
+  .timer{font-variant-numeric:tabular-nums;font-size:1.6rem;font-weight:800;color:var(--acc)}
+  label.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0}
+  .rub{display:grid;grid-template-columns:1fr 70px;gap:8px;align-items:center;margin:8px 0}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚓ Misión Puerto: búsqueda del talento náutico</h1>
+  <div class="hud"><span>Equipo: <b id="hTeam">–</b></span><span>XP: <b id="hXp">0</b></span><span>Pistas: <b id="hHints">3</b></span></div>
+</header>
+<main>
+
+<!-- INICIO -->
+<section id="s-inicio">
+  <div class="card">
+    <h2>Briefing (10 min)</h2>
+    <p>Cada equipo es una pequeña empresa de mantenimiento náutico que debe decidir cómo contratar y posicionarse en el mercado balear. Para ganar, tenéis que investigar con las fuentes del juego.</p>
+    <p><b>Carta del cliente:</b> <i>«Necesito un mecánico, un electricista y un carpintero para mi taller y no los encuentro».</i></p>
+    <p class="muted">Elegid nombre de equipo y sede. Solo se avanza completando cada misión y recibiendo los puntos (XP).</p>
+  </div>
+  <div class="card">
+    <label class="muted">Nombre del equipo</label>
+    <input type="text" id="teamName" placeholder="Ej.: Marina Tècnica Sud" maxlength="40">
+    <label class="muted" style="display:block;margin-top:10px">Sede</label>
+    <div id="sedes"></div>
+    <label class="chk" style="margin-top:12px"><input type="checkbox" id="menorca"> <span>Activar <b>variante Menorca</b> (misión extra: empresa menorquina y entrevista)</span></label>
+    <div style="margin-top:14px"><button id="btnStart">Empezar el puerto →</button></div>
+  </div>
+</section>
+
+<!-- MAPA -->
+<section id="s-mapa" class="hidden">
+  <div class="card">
+    <h2>Mapa del puerto</h2>
+    <p class="muted">Cada boya es una misión superada. Completad las anteriores para desbloquear la siguiente.</p>
+    <div class="map" id="map"></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Insignias</h3>
+    <div class="badges" id="badges"></div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="ghost" id="btnRanking">Clasificación</button>
+      <button class="ghost" id="btnRubric">Rúbrica</button>
+    </div>
+  </div>
+</section>
+
+<!-- MISION 1 -->
+<section id="s-m1" class="hidden">
+  <div class="card">
+    <h2>Misión 1 · Radar del sector</h2>
+    <p class="muted">Consultad SEPE, COPE, Diario de Mallorca y Balearic Marine Cluster. Después, respondid entre todos. Cada respuesta correcta da 10 XP.</p>
+    <div id="m1Q"></div>
+    <div style="margin-top:12px"><button id="m1Next" disabled>Siguiente</button></div>
+  </div>
+</section>
+
+<!-- MISION 2 -->
+<section id="s-m2" class="hidden">
+  <div class="card">
+    <h2>Misión 2 · Caza de ofertas</h2>
+    <p class="muted">Buscad en el portal del Balearic Marine Cluster, Milanuncios, Euspert y Jobsavior. Marcad lo que vayáis completando (15 XP por casilla).</p>
+    <label class="chk"><input type="checkbox" data-m2="ofertas"> <span>Localizar <b>3 ofertas reales</b> y anotar su URL o fuente.</span></label>
+    <label class="chk"><input type="checkbox" data-m2="req"> <span>Extraer requisitos de cada una: experiencia, carnet, idiomas y tipo de contrato.</span></label>
+    <label class="chk"><input type="checkbox" data-m2="perfil"> <span>Comparar con el perfil del título TMV26 (TodoFP y CAIB).</span></label>
+    <label class="chk"><input type="checkbox" data-m2="brecha"> <span>Identificar <b>una brecha</b>: qué pide el mercado que el ciclo cubre poco, o al revés.</span></label>
+    <label class="muted">Brecha detectada (texto libre)</label>
+    <input type="text" id="brecha" placeholder="Ej.: piden carnet de navegación y el ciclo no lo incluye">
+    <div style="margin-top:12px"><button id="m2Done" disabled>Completar misión</button></div>
+  </div>
+</section>
+
+<!-- MISION 3 -->
+<section id="s-m3" class="hidden">
+  <div class="card">
+    <h2>Misión 3 · Boss final</h2>
+    <p>Presentad en <b>2 minutos</b>, en vídeo o en una diapositiva, el «perfil del técnico ideal para Menorca» (o para vuestra sede). Incluid las competencias clave y una recomendación de formación complementaria.</p>
+    <div class="timer" id="bossTimer">02:00</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button id="bossStart">Empezar cronómetro</button>
+      <button class="ghost" id="bossStop">Parar</button>
+    </div>
+    <p class="muted" style="margin-top:12px">Al terminar, el profesor puntúa la rúbrica en la pantalla de Rúbrica.</p>
+    <div style="margin-top:12px"><button id="m3Done">Boss derrotado (+60 XP)</button></div>
+  </div>
+</section>
+
+<!-- VARIANTE MENORCA -->
+<section id="s-m4" class="hidden">
+  <div class="card">
+    <h2>Misión extra · Variante Menorca</h2>
+    <p>Encontrad al menos una empresa menorquina (por ejemplo, <b>Nautic Center</b> o <b>Sasga Yachts</b>). Después, redactad una carta de presentación o simulad una entrevista. Otro equipo hará de reclutador.</p>
+    <label class="chk"><input type="checkbox" data-m4="empresa"> <span>Empresa menorquina identificada (+20 XP)</span></label>
+    <label class="chk"><input type="checkbox" data-m4="carta"> <span>Carta de presentación o entrevista simulada (+30 XP)</span></label>
+    <label class="chk"><input type="checkbox" data-m4="reclu"> <span>Feedback del equipo reclutador recibido (+10 XP)</span></label>
+    <div style="margin-top:12px"><button id="m4Done" disabled>Completar misión extra</button></div>
+  </div>
+</section>
+
+<!-- RETO SORPRESA -->
+<section id="s-reto" class="hidden">
+  <div class="card">
+    <h2>⚡ Reto sorpresa</h2>
+    <p id="retoText"></p>
+    <div class="timer" id="retoTimer">01:00</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button id="retoOk">¡Lo tenemos! (+25 XP)</button>
+      <button class="ghost" id="retoSkip">Lo dejamos</button>
+    </div>
+  </div>
+</section>
+
+<!-- CLASIFICACION -->
+<section id="s-rank" class="hidden">
+  <div class="card">
+    <h2>Clasificación</h2>
+    <p class="muted">Introducid los equipos (uno por línea) para comparar. Bonus de colaboración: +10 XP al equipo que más pistas ayude a otros con su pregunta.</p>
+    <textarea id="rankInput" rows="4" style="width:100%;font:inherit;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px"></textarea>
+    <div style="margin:8px 0"><button id="rankUpdate">Actualizar</button></div>
+    <table><thead><tr><th>#</th><th>Equipo</th><th>XP</th></tr></thead><tbody id="rankBody"></tbody></table>
+  </div>
+  <button class="ghost" data-back>← Volver al mapa</button>
+</section>
+
+<!-- RUBRICA -->
+<section id="s-rubric" class="hidden">
+  <div class="card">
+    <h2>Rúbrica de evaluación</h2>
+    <p class="muted">Puntuad cada criterio de 0 a 10. La nota final pondera los pesos indicados.</p>
+    <div class="rub"><span>Calidad de la información y de las fuentes (30%)</span><input type="text" id="r1" value="0" inputmode="numeric"></div>
+    <div class="rub"><span>Análisis crítico y comparación entre mercado y ciclo (30%)</span><input type="text" id="r2" value="0" inputmode="numeric"></div>
+    <div class="rub"><span>Trabajo en equipo (20%)</span><input type="text" id="r3" value="0" inputmode="numeric"></div>
+    <div class="rub"><span>Presentación final (20%)</span><input type="text" id="r4" value="0" inputmode="numeric"></div>
+    <p><b>Nota final: <span id="rFinal">0.0</span> / 10</b></p>
+    <button id="rCalc">Calcular</button>
+  </div>
+  <button class="ghost" data-back>← Volver al mapa</button>
+</section>
+
+<!-- FIN -->
+<section id="s-fin" class="hidden">
+  <div class="card">
+    <h2>🏁 ¡Puerto conquistado!</h2>
+    <p id="finText"></p>
+  </div>
+  <button class="ghost" data-back>← Volver al mapa</button>
+</section>
+
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const SEDES = ["Palma","Mahón/Fornells","Port de Sóller","Ciutadella","Otra"];
+const S = { team:"Equipo sin nombre", sede:null, xp:0, hints:3, menorca:false, done:{}, badges:{}, hintsUsed:{}, ranking:[] , teamsList:[] };
+const $ = id => document.getElementById(id);
+const show = id => { document.querySelectorAll("main > section").forEach(s=>s.classList.add("hidden")); $(id).classList.remove("hidden"); window.scrollTo(0,0); };
+function toast(t){ const el=$("toast"); el.textContent=t; el.style.display="block"; clearTimeout(toast._t); toast._t=setTimeout(()=>el.style.display="none",2200); }
+function addXp(n){ S.xp+=n; refreshHud(); }
+function award(name){ if(!S.badges[name]){ S.badges[name]=true; toast("Insignia: "+name); renderBadges(); } }
+function refreshHud(){ $("hTeam").textContent=S.team; $("hXp").textContent=S.xp; $("hHints").textContent=S.hints; }
+
+// ---- Inicio
+const sedesEl=$("sedes"); let sedeSel=null;
+SEDES.forEach(s=>{ const d=document.createElement("div"); d.className="opt"; d.textContent=s; d.onclick=()=>{ sedeSel=s; document.querySelectorAll("#sedes .opt").forEach(x=>x.classList.remove("sel")); d.classList.add("sel"); }; sedesEl.appendChild(d); });
+$("btnStart").onclick=()=>{
+  S.team=$("teamName").value.trim()||"Equipo sin nombre";
+  S.sede=sedeSel||"Mahón/Fornells";
+  S.menorca=$("menorca").checked;
+  $("m4Done").parentElement.parentElement.classList.toggle("hidden",false);
+  refreshHud(); renderMap(); show("s-mapa");
+};
+
+// ---- Mapa
+function missions(){ const m=[{id:"m1",name:"Misión 1 · Radar del sector",go:()=>startM1()},{id:"m2",name:"Misión 2 · Caza de ofertas",go:()=>show("s-m2")},{id:"m3",name:"Misión 3 · Boss final",go:()=>show("s-m3")}]; if(S.menorca) m.push({id:"m4",name:"Extra · Variante Menorca",go:()=>show("s-m4")}); return m; }
+function renderMap(){
+  const box=$("map"); box.innerHTML="";
+  const ms=missions();
+  ms.forEach((m,i)=>{
+    const unlocked = i===0 || S.done[ms[i-1].id];
+    const isDone = !!S.done[m.id];
+    const d=document.createElement("div");
+    d.className="buoy "+(isDone?"done":unlocked?"open":"");
+    d.innerHTML=`<div style="font-size:1.8rem">${isDone?"🟢":unlocked?"🟡":"⚪"}</div><div><b>${m.name}</b></div><div class="muted">${isDone?"Superada":unlocked?"Disponible":"Bloqueada"}</div>`;
+    if(unlocked && !isDone){ const b=document.createElement("button"); b.textContent="Jugar"; b.style.marginTop="8px"; b.onclick=m.go; d.appendChild(b); }
+    box.appendChild(d);
+  });
+  renderBadges();
+}
+function renderBadges(){
+  const names=["Detective de datos","Cazaofertas","Analista crítico"];
+  $("badges").innerHTML=names.map(n=>`<span class="${S.badges[n]?"on":""}">${S.badges[n]?"🏅 ":"🔒 "}${n}</span>`).join("");
+}
+$("btnRanking").onclick=()=>{ renderRank(); show("s-rank"); };
+$("btnRubric").onclick=()=>show("s-rubric");
+document.querySelectorAll("[data-back]").forEach(b=>b.onclick=()=>{ renderMap(); show("s-mapa"); });
+
+// ---- Pistas con coste (10 XP)
+function hintBox(id,text){
+  const wrap=document.createElement("div");
+  const b=document.createElement("button"); b.className="ghost"; b.textContent="Comprar pista (−10 XP)";
+  b.onclick=()=>{
+    if(S.hints<=0){ toast("Sin pistas disponibles"); return; }
+    if(S.xp<10){ toast("No tenéis XP suficiente"); return; }
+    S.hints--; S.xp-=10; refreshHud(); b.disabled=true;
+    const p=document.createElement("div"); p.className="feedback"; p.textContent="Pista: "+text; wrap.appendChild(p);
+  };
+  wrap.appendChild(b); return wrap;
+}
+
+// ---- Misión 1
+const M1 = [
+  {q:"¿Qué fuente permite consultar los contratos y demandantes registrados para esta titulación?", opts:["Milanuncios","SEPE (buscador de titulaciones)","Jobsavior","Euspert"], ok:1, fb:"El SEPE publica datos de contratación y demandantes por titulación. Milanuncios y Jobsavior son portales de ofertas.", badge:"Detective de datos", hint:"Mirad el observatorio de titulaciones del SEPE."},
+  {q:"¿Cuál es el portal más específico del sector náutico balear para buscar empleo?", opts:["COPE","Diario de Mallorca","Balearic Marine Cluster (portal de empleo)","CAIB"], ok:2, fb:"El portal de empleo del Balearic Marine Cluster sirve también para Menorca, y se centra en el sector náutico.", hint:"Tiene un portal de empleo propio."},
+  {q:"Una noticia de prensa sobre la náutica balear, ¿qué limitación suele tener como fuente?", opts:["Siempre es exacta y completa","No recoge contratos registrados ni datos oficiales completos","No tiene fecha","Solo habla de Palma"], ok:1, fb:"Las noticias ilustran tendencias, pero no sustituyen a datos oficiales. Detectar esa limitación te da la insignia de Analista crítico.", badge:"Analista crítico", hint:"Compara lo que dice la noticia con lo que mide el SEPE."}
+];
+let m1i=0, m1score=0, m1answered=false;
+function startM1(){ m1i=0; m1score=0; show("s-m1"); renderM1(); maybeSurprise(); }
+function renderM1(){
+  const it=M1[m1i]; const box=$("m1Q"); box.innerHTML="";
+  box.innerHTML=`<p class="muted">Pregunta ${m1i+1} de ${M1.length}</p><p><b>${it.q}</b></p>`;
+  it.opts.forEach((o,k)=>{ const d=document.createElement("div"); d.className="opt"; d.textContent=o; d.onclick=()=>answerM1(k,d); box.appendChild(d); });
+  box.appendChild(hintBox("m1",it.hint));
+  $("m1Next").disabled=true; m1answered=false;
+}
+function answerM1(k,el){
+  if(m1answered) return; m1answered=true;
+  const it=M1[m1i];
+  const opts=$("m1Q").querySelectorAll(".opt");
+  opts.forEach((o,j)=>{ if(j===it.ok) o.classList.add("good"); else if(j===k) o.classList.add("bad"); });
+  if(k===it.ok){ m1score++; addXp(10); if(it.badge) award(it.badge); }
+  const f=document.createElement("div"); f.className="feedback"; f.textContent=(k===it.ok?"✔ Correcto. ":"✘ Incorrecto. ")+it.fb;
+  $("m1Q").appendChild(f);
+  $("m1Next").disabled=false;
+}
+$("m1Next").onclick=()=>{
+  if(m1i<M1.length-1){ m1i++; renderM1(); }
+  else { S.done.m1=true; toast("Misión 1 superada"); renderMap(); show("s-mapa"); }
+};
+
+// ---- Misión 2
+document.querySelectorAll("[data-m2]").forEach(c=>c.onchange=()=>{ const all=[...document.querySelectorAll("[data-m2]")].every(x=>x.checked); const v=$("brecha").value.trim(); $("m2Done").disabled=!(all && v.length>3); });
+$("brecha").oninput=()=>{ const all=[...document.querySelectorAll("[data-m2]")].every(x=>x.checked); $("m2Done").disabled=!(all && $("brecha").value.trim().length>3); };
+$("m2Done").onclick=()=>{
+  const checks=[...document.querySelectorAll("[data-m2]")];
+  addXp(checks.length*15);
+  award("Cazaofertas");
+  S.done.m2=true; checks.forEach(c=>c.checked=false); $("brecha").value=""; $("m2Done").disabled=true;
+  toast("Misión 2 superada"); renderMap(); show("s-mapa");
+};
+
+// ---- Misión 3 (cronómetro 2 min)
+let bossLeft=120, bossIv=null;
+function fmt(s){ return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); }
+$("bossStart").onclick=()=>{ if(bossIv) return; bossIv=setInterval(()=>{ bossLeft--; $("bossTimer").textContent=fmt(Math.max(0,bossLeft)); if(bossLeft<=0){ clearInterval(bossIv); bossIv=null; toast("¡Tiempo!"); } },1000); };
+$("bossStop").onclick=()=>{ clearInterval(bossIv); bossIv=null; };
+$("m3Done").onclick=()=>{
+  clearInterval(bossIv); bossIv=null; addXp(60); S.done.m3=true; bossLeft=120; $("bossTimer").textContent=fmt(120);
+  if(S.menorca){ toast("Boss derrotado. Queda la misión extra"); renderMap(); show("s-mapa"); }
+  else { finish(); }
+};
+
+// ---- Misión extra Menorca
+document.querySelectorAll("[data-m4]").forEach(c=>c.onchange=()=>{ $("m4Done").disabled=![...document.querySelectorAll("[data-m4]")].every(x=>x.checked); });
+$("m4Done").onclick=()=>{
+  const cs=[...document.querySelectorAll("[data-m4]")];
+  if(cs[0].checked) addXp(20); if(cs[1].checked) addXp(30); if(cs[2].checked) addXp(10);
+  S.done.m4=true; toast("Variante Menorca superada"); renderMap();
+  finish();
+};
+function finish(){ $("finText").textContent=`${S.team} ha completado el puerto con ${S.xp} XP. Sede: ${S.sede}.`; show("s-fin"); }
+
+// ---- Reto sorpresa
+const RETOS=["Encuentra en 5 minutos una oferta que pida inglés.","Localiza una oferta publicada en Menorca con carnet de embarcaciones.","Encuentra una cifra del SEPE y di en qué año se publicó.","Detecta un sesgo en una de las fuentes de prensa."];
+let retoIv=null, retoLeft=60;
+function maybeSurprise(){ if(Math.random()<0.5) setTimeout(triggerReto,1500); }
+function triggerReto(){
+  $("retoText").textContent="⚡ "+RETOS[Math.floor(Math.random()*RETOS.length)];
+  retoLeft=60; $("retoTimer").textContent=fmt(60);
+  $("s-reto").classList.remove("hidden");
+  clearInterval(retoIv);
+  retoIv=setInterval(()=>{ retoLeft--; $("retoTimer").textContent=fmt(Math.max(0,retoLeft)); if(retoLeft<=0){ clearInterval(retoIv); $("retoText").textContent+=" (tiempo agotado)"; } },1000);
+}
+$("retoOk").onclick=()=>{ clearInterval(retoIv); addXp(25); $("s-reto").classList.add("hidden"); toast("Reto superado (+25 XP)"); };
+$("retoSkip").onclick=()=>{ clearInterval(retoIv); $("s-reto").classList.add("hidden"); };
+
+// ---- Clasificación
+function renderRank(){
+  const names=$("rankInput").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const list = names.length ? names : [S.team];
+  const rows=list.map(n=>({n, xp:n===S.team?S.xp:0})).sort((a,b)=>b.xp-a.xp);
+  $("rankBody").innerHTML=rows.map((r,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(r.n)}</td><td>${r.xp}</td></tr>`).join("");
+}
+$("rankUpdate").onclick=renderRank;
+function escapeHtml(s){ return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+// ---- Rúbrica
+$("rCalc").onclick=()=>{
+  const v=[1,2,3,4].map(i=>Math.min(10,Math.max(0,parseFloat($("r"+i).value)||0)));
+  const nota=v[0]*0.3+v[1]*0.3+v[2]*0.2+v[3]*0.2;
+  $("rFinal").textContent=nota.toFixed(1);
+};
+
+refreshHud();
+</script>
+</body>
+</html>
